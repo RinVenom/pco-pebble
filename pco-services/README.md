@@ -85,6 +85,15 @@ watch shows, switch account and sign out. The service type list is the one
 seen on the last plans refresh, so open the watch app once after signing in.
 Changing the service types makes a running watch app reload its plans.
 
+## Permissions (manifest version 2)
+
+Built with SDK 4.44, the app uses manifest version 2: the phone only lets
+PebbleKit JS reach the domains declared in `usesPermissions` in
+`package.json`. The app declares `planningcenteronline.com` (API, sign-in,
+token refresh; subdomains included) and `rinvenom.github.io` (the sign-in
+and settings page). If the login page moves, update both `LOGIN_URL` and
+this list.
+
 ## Keeping up with Pebble SDK changes
 
 `.github/workflows/pebble-sdk-check.yml` runs every Monday on GitHub. It

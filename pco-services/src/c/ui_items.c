@@ -26,10 +26,12 @@ static CommError s_error;
 #define MARQUEE_ROUNDS 3
 #define CELL_INSET PBL_IF_ROUND_ELSE(12, 5)
 
+#if MARQUEE
 static AppTimer *s_marquee_timer;
 static int16_t s_marquee_offset;  // pixels scrolled
 static int16_t s_marquee_max;     // widest overflow of the selected row
 static uint8_t s_marquee_rounds;
+#endif
 
 static bool items_ready(void) {
   return g_data.items_loaded && strcmp(g_data.items_plan_id, s_plan.plan_id) == 0;
@@ -277,7 +279,9 @@ static void window_appear(Window *window) {
 
 static void window_disappear(Window *window) {
   marquee_stop();
+#if MARQUEE
   s_marquee_offset = 0;
+#endif
 }
 
 static void window_unload(Window *window) {

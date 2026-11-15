@@ -13,6 +13,9 @@
     "targetPlatforms": ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"],
     "watchapp": { "watchface": false },
     "capabilities": ["configurable"],
+    "usesPermissions": [
+      { "name": "Internet", "parameters": { "domains": ["planningcenteronline.com", "rinvenom.github.io"] } }
+    ],
     "messageKeys": [
       "JSReady", "AuthState", "Request", "ReqId", "Error", "RetryAfter",
       "Index", "Count", "Section", "ServiceTypeId", "PlanId", "ItemId",

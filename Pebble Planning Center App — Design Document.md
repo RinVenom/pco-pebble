@@ -291,7 +291,7 @@ Still open:
 
 A weekly GitHub Actions workflow (`.github/workflows/pebble-sdk-check.yml`, script in `.github/scripts/`) installs `pebble-tool` and `pebble sdk install latest` on Ubuntu 24.04, builds the app, and compares versions:
 
-- The app's SDK version is in `pco-services/.pebble-sdk-version` (now 4.33.1).
+- The app's SDK version is in `pco-services/.pebble-sdk-version` (now 4.44).
 - The newest SDK is the higher of the installed "latest" and the newest "Pebble SDK x.y - Changelog" entry in `https://developer.repebble.com/llms.txt`.
 - It opens an issue (label `pebble-sdk`, mentioning the repo owner) for a newer SDK (once per version, even after the issue is closed), for a failed build, and for a failed check. If the changelog list cannot be parsed, that is an issue too, so the check never stops silently.
 - On scheduled runs it re-enables itself, because GitHub pauses scheduled workflows in a public repo after 60 days without commits.
@@ -321,5 +321,6 @@ A weekly GitHub Actions workflow (`.github/workflows/pebble-sdk-check.yml`, scri
 | Schedule status badges | Not in spec | Requested/accepted/declined badge on each main menu plan, from `/people/{id}/schedules` (`filter=with_declined,after`, falling back to `after`) | See at a glance which plans need an answer. |
 | Plan cache on 4 kB watches | All plans | First 16, write results checked | 24 rows plus overhead could exceed the 4 kB limit. |
 | Live view text | Gray 18 pt label and Next; over time in red only | Bold black, larger on Time 2 and Round 2; minus sign when over, black band on black and white watches | Hard to read on a Time 2; red does not show on black and white watches. |
+| SDK 4.44 | Built with 4.33.1, manifest version 1 | SDK 4.44, manifest version 2 with an Internet permission for `planningcenteronline.com` and `rinvenom.github.io` | 4.44 builds version 2 by default, and a version 2 app may only reach the domains it declares. |
 | App glance | Not in spec | Next scheduled plan under the app name in the app list | Core experience guide: system apps show their next item there. |
 | Text Size | Not followed | Large fonts only on tall screens and not at a smaller Text Size | Content Size guide; the Time Round's big clock also cut the item name to one line. |
