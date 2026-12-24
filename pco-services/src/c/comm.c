@@ -222,7 +222,8 @@ static void store_live(DictionaryIterator *iter) {
   int_of(iter, MESSAGE_KEY_LiveLength, &length);
   time_t now = time(NULL);
   l->has_data = true;
-  l->live = state == 1;
+  l->live = state == 1 || state == 2;  // see LIVE in pco.js
+  l->timed = state == 1;
   data_copy(l->current, str_of(iter, MESSAGE_KEY_LiveCurTitle), TITLE_LEN);
   data_copy(l->next, str_of(iter, MESSAGE_KEY_LiveNextTitle), TITLE_LEN);
   // The phone sends elapsed seconds, so phone/watch clock skew does not matter.

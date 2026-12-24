@@ -81,7 +81,7 @@ static void draw(Layer *layer, GContext *ctx) {
     return;
   }
 
-  int32_t elapsed = (int32_t)(time(NULL) - l->item_started);
+  int32_t elapsed = l->timed ? (int32_t)(time(NULL) - l->item_started) : 0;
   if (elapsed < 0) elapsed = 0;
   bool has_length = l->item_length > 0;
   int32_t remaining = l->item_length - elapsed;
@@ -166,6 +166,7 @@ static void draw(Layer *layer, GContext *ctx) {
   char len_buf[16];
   format_clock(l->item_length, len_buf, sizeof(len_buf));
   if (stale) snprintf(label, sizeof(label), "Reconnecting...");
+  else if (!l->timed) snprintf(label, sizeof(label), "not timed yet");
   else if (!has_length) snprintf(label, sizeof(label), "elapsed");
   else if (over) snprintf(label, sizeof(label), "over %s", len_buf);
   else snprintf(label, sizeof(label), "left of %s", len_buf);

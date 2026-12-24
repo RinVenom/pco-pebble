@@ -229,7 +229,13 @@ function findItem(items, id) {
 
 // Live state for a plan. Live links to the current and next ItemTime;
 // each ItemTime has live_start_at, length and its Item.
-// Result: { state: 0 not live / 1 live, cur, next, elapsed, length }.
+// Result: { state, cur, next, elapsed, length }. state (see LIVE):
+//   NONE     Planning Center names no current item: not started
+//   TIMED    current item with a start time: the clock runs
+//   UNTIMED  current item without a start time, which can happen before the
+//            official service start: show the item, but no running clock
+var LIVE = { NONE: 0, TIMED: 1, UNTIMED: 2 };
+
 function getLive(serviceTypeId, planId, cb, refetched) {
   var items = itemsCache[planId];
   if (!items) {
@@ -239,8 +245,8 @@ function getLive(serviceTypeId, planId, cb, refetched) {
     });
     return;
   }
-  api('GET', '/service_types/' + serviceTypeId + '/plans/' + planId +
-      '/live?include=current_item_time,next_item_time', null, function (err, json, retryAfter) {
+  var livePath = '/service_types/' + serviceTypeId + '/plans/' + planId + '/live';
+  api('GET', livePath + '?include=current_item_time,next_item_time', null, function (err, json, retryAfter) {
     if (err) { cb(err, null, retryAfter); return; }
     var live = json && json.data;
     if (live && live.length !== undefined) live = live[0]; // tolerate a list response
@@ -256,40 +262,55 @@ function getLive(serviceTypeId, planId, cb, refetched) {
       });
     }
 
-    var curId = itemIdOf(cur);
-    var nextId = itemIdOf(nxt);
-    if ((curId && findItem(items, curId) < 0) || (nextId && findItem(items, nextId) < 0)) {
-      if (!refetched) {
-        // The plan changed since the items were loaded.
-        delete itemsCache[planId];
-        getLive(serviceTypeId, planId, cb, true);
-        return;
-      }
+    // Still unknown, and the response did not say "no current item" (a null
+    // relationship): ask for the current ItemTime directly. 404 = none.
+    var saidNone = rel.current_item_time && rel.current_item_time.data === null;
+    if (!cur && live && live.id && !saidNone) {
+      api('GET', livePath + '/' + live.id + '/current_item_time', null, function (e, direct, ra) {
+        if (e && e !== ERR.NOT_FOUND) { cb(e, null, ra); return; }
+        finish((!e && direct && direct.data) || null);
+      });
+      return;
     }
+    finish(cur);
 
-    var result = { state: 0, cur: '', next: '', elapsed: 0, length: 0 };
-    var startedAt = cur && cur.attributes && cur.attributes.live_start_at;
-    if (cur && startedAt) {
-      var ci = findItem(items, curId);
-      result.state = 1;
-      result.cur = ci >= 0 ? items[ci].title : 'Current item';
-      result.elapsed = Math.max(0, Math.floor((Date.now() - Date.parse(startedAt)) / 1000));
-      result.length = (cur.attributes.length) || (ci >= 0 ? items[ci].length : 0) || 0;
-      var ni = findItem(items, nextId);
-      if (ni < 0 && ci >= 0) {
-        // No next ItemTime: use the next non-header item in the order.
-        for (var j = ci + 1; j < items.length; j++) {
-          if (items[j].kind !== KIND.HEADER) { ni = j; break; }
+    function finish(cur) {
+      var curId = itemIdOf(cur);
+      var nextId = itemIdOf(nxt);
+      if ((curId && findItem(items, curId) < 0) || (nextId && findItem(items, nextId) < 0)) {
+        if (!refetched) {
+          // The plan changed since the items were loaded.
+          delete itemsCache[planId];
+          getLive(serviceTypeId, planId, cb, true);
+          return;
         }
       }
-      result.next = ni >= 0 ? items[ni].title : '';
-    } else {
-      // Not started: show the first item as next.
-      for (var k = 0; k < items.length; k++) {
-        if (items[k].kind !== KIND.HEADER) { result.next = items[k].title; break; }
+
+      var result = { state: LIVE.NONE, cur: '', next: '', elapsed: 0, length: 0 };
+      if (cur) {
+        var attrs = cur.attributes || {};
+        var startedAt = attrs.live_start_at;
+        var ci = findItem(items, curId);
+        result.state = startedAt ? LIVE.TIMED : LIVE.UNTIMED;
+        result.cur = ci >= 0 ? items[ci].title : 'Current item';
+        if (startedAt) result.elapsed = Math.max(0, Math.floor((Date.now() - Date.parse(startedAt)) / 1000));
+        result.length = attrs.length || (ci >= 0 ? items[ci].length : 0) || 0;
+        var ni = findItem(items, nextId);
+        if (ni < 0 && ci >= 0) {
+          // No next ItemTime: use the next non-header item in the order.
+          for (var j = ci + 1; j < items.length; j++) {
+            if (items[j].kind !== KIND.HEADER) { ni = j; break; }
+          }
+        }
+        result.next = ni >= 0 ? items[ni].title : '';
+      } else {
+        // Not started: show the first item as next.
+        for (var k = 0; k < items.length; k++) {
+          if (items[k].kind !== KIND.HEADER) { result.next = items[k].title; break; }
+        }
       }
+      cb(0, result);
     }
-    cb(0, result);
   });
 }
 

@@ -60,6 +60,7 @@ typedef struct {
 typedef struct {
   bool has_data;
   bool live;              // false: the service has not started
+  bool timed;             // false: current item has no start time, so no running clock
   char current[TITLE_LEN];
   char next[TITLE_LEN];
   time_t item_started;    // watch time when the current item started

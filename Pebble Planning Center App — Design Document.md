@@ -114,7 +114,9 @@ Product: Services. Base URL: `https://api.planningcenteronline.com/services/v2`.
 
 **Plan list filter.** Use `filter=after` with midnight today, not `filter=future`. `future` may drop a plan once its first service time starts, which would hide a running service from live mode.
 
-**Live fields (confirmed in the docs).** The Live object has no clock fields itself. Its `current_item_time` and `next_item_time` relationships point to ItemTime records, returned in `included`. An ItemTime has `live_start_at`, `live_end_at`, `length` (seconds) and an `item` relationship. The phone computes the elapsed seconds from `live_start_at` and sends that number, so clock differences between phone and watch do not matter. Item titles come from the plan's items, which PebbleKit JS keeps for the session. If there is no `next_item_time`, the next item is the next non-header item in the order. Still to confirm during a real service: that `relationships` is filled in when the `include` is used. The code falls back to the started, unfinished ItemTime if it is not.
+**Live fields (confirmed in the docs).** The Live object has no clock fields itself. Its `current_item_time` and `next_item_time` relationships point to ItemTime records, returned in `included`. An ItemTime has `live_start_at`, `live_end_at`, `length` (seconds) and an `item` relationship. The phone computes the elapsed seconds from `live_start_at` and sends that number, so clock differences between phone and watch do not matter. Item titles come from the plan's items, which PebbleKit JS keeps for the session. If there is no `next_item_time`, the next item is the next non-header item in the order. Still to confirm during a real service: that `relationships` is filled in when the `include` is used. The code falls back to the started, unfinished ItemTime if it is not. If that finds nothing either, it asks `GET …/live/{live_id}/current_item_time` (404 = no current item).
+
+**Before the official start.** "Not started" shows only when Planning Center names no current item. A current item without a `live_start_at` still shows, with its planned length held still and the label "not timed yet"; the clock starts once `live_start_at` appears. This was built from the API docs and simulated responses. Still to confirm against a real plan before its start time.
 
 **Item fields.** `title`, `item_type` (`song`, `header`, `media`, `item`), `length`, `key_name`, `service_position` (`pre`, `during`, `post`), `sequence`.
 
@@ -163,7 +165,7 @@ Product: Services. Base URL: `https://api.planningcenteronline.com/services/v2`.
 - Each request carries a `ReqId`. The watch ignores replies for an older request, and PebbleKit JS stops sending a list when a newer request arrives.
 - The watch sends the list size it can hold (`Count`), and PebbleKit JS cuts strings to the watch buffer sizes. The watch also cuts at a UTF-8 character boundary.
 - List sizes: 24 plans, 60 items, 12 requests. On aplite: 8, 16 and 4.
-- Aplite has about 3.9 kB of heap left (it crashed at about 3.5 kB once). Check `Free RAM available (heap)` for aplite after each build, and open the plan order, live view and a request detail in the aplite emulator. Avoid C library calls that pull in large code, such as `strstr()` (about 1 kB).
+- Aplite has about 3.8 kB of heap left (it crashed at about 3.5 kB once). Check `Free RAM available (heap)` for aplite after each build, and open the plan order, live view and a request detail in the aplite emulator. Avoid C library calls that pull in large code, such as `strstr()` (about 1 kB).
 - Use a timeout and retry for each watch message. Retry after about 1 second, then back off.
 
 **Live mode polling**
@@ -322,5 +324,6 @@ A weekly GitHub Actions workflow (`.github/workflows/pebble-sdk-check.yml`, scri
 | Plan cache on 4 kB watches | All plans | First 16, write results checked | 24 rows plus overhead could exceed the 4 kB limit. |
 | Live view text | Gray 18 pt label and Next; over time in red only | Bold black, larger on Time 2 and Round 2; minus sign when over, black band on black and white watches | Hard to read on a Time 2; red does not show on black and white watches. |
 | SDK 4.44 | Built with 4.33.1, manifest version 1 | SDK 4.44, manifest version 2 with an Internet permission for `planningcenteronline.com` and `rinvenom.github.io` | 4.44 builds version 2 by default, and a version 2 app may only reach the domains it declares. |
+| Live before the start time | "Not started" unless the current item had a start time | Any current item shows; "not timed yet" without a start time | The watch said "Not started" while items were already being run. |
 | App glance | Not in spec | Next scheduled plan under the app name in the app list | Core experience guide: system apps show their next item there. |
 | Text Size | Not followed | Large fonts only on tall screens and not at a smaller Text Size | Content Size guide; the Time Round's big clock also cut the item name to one line. |
